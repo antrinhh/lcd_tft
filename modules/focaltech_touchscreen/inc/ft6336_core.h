@@ -1,0 +1,10 @@
+#ifndef _FT6336_CORE_H_
+#define _FT6336_CORE_H_
+
+#define FTS_DATA_REG_START 0x02
+#define FTS_DATA_BULK 6
+#define FTS_MAX_TOUCH 2
+#define FTS_DATA_LENGTH (1 + FTS_MAX_TOUCH * FTS_DATA_BULK)
+#define FTS_ADDRESS 0x38
+
+#endif // _FT6336_CORE_H_
