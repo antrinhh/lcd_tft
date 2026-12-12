@@ -13,7 +13,7 @@ struct sw_timer_handle
     sw_timer_cb_t callback;
 };
 
-int sw_timer_backend_init(void);
+int sw_timer_init(void);
 int sw_timer_start(sw_timer_handle_t *handle, uint32_t timeout, sw_timer_cb_t callback);
 int sw_timer_stop(sw_timer_handle_t *handle);
 int sw_timer_is_running(sw_timer_handle_t *handle);
