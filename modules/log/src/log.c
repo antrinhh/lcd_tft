@@ -5,7 +5,7 @@
 int _write(int file, char *ptr, int len)
 {
     (void)file;
-    HAL_StatusTypeDef ret = HAL_UART_Transmit(&huart4, (uint8_t *)ptr, sizeof(*ptr), HAL_MAX_DELAY);
+    HAL_StatusTypeDef ret = HAL_UART_Transmit(&huart4, (uint8_t *)ptr, len, HAL_MAX_DELAY);
     if (ret != HAL_OK)
     {
         return ret;
