@@ -2,8 +2,13 @@
 #include "ft6336.h"
 #include "ft6336_config.h"
 #include "log.h"
+#include "sw_timer.h"
+#include "touch_core.h"
+
+#define INVALID_ID 0x0F
 
 static fts_t fts_core_data;
+static volatile bool irq_flag = false;
 
 void fts_disable_irq(void)
 {
@@ -12,8 +17,6 @@ void fts_disable_irq(void)
 
 void fts_enable_irq(void)
 {
-    __HAL_GPIO_EXTI_CLEAR_IT(FTS_IRQ_PIN);
-    HAL_NVIC_ClearPendingIRQ(EXTI5_IRQn);
     HAL_NVIC_EnableIRQ(EXTI5_IRQn);
 }
 
@@ -37,20 +40,47 @@ void fts_init(void)
     LOG_INFO("fts init done");
 }
 
+static void set_irq_flag(bool value)
+{
+    irq_flag = value;
+}
+
+bool get_irq_flag(void)
+{
+    return irq_flag;
+}
+
+void fts_irq_handler(void)
+{
+    set_irq_flag(true);
+    fts_disable_irq();
+}
+
+static void fts_irq_handled(void)
+{
+    set_irq_flag(false);
+    fts_enable_irq();
+}
+
 static int fts_read_reg_data(void)
 {
     uint8_t buff[FTS_DATA_LENGTH];
-    memset(buff, 0, sizeof(buff));
-    int ret = i2c_read_bytes(fts_core_data.i2c.handle, FTS_DATA_REG_START, buff, sizeof(buff));
+    int ret = i2c_read_bytes(&fts_core_data.i2c, FTS_DATA_REG_START, buff, sizeof(buff));
     if (ret)
     {
         LOG_DEBUG("i2c read failed");
         return -1;
     }
-    fts_core_data.touch_num = buff[0] & 0x0F;
+    uint8_t touch_num = buff[0] & 0x0F;
+    if (touch_num > FTS_MAX_TOUCH)
+    {
+        LOG_DEBUG("Invalid touch num");
+        return -1;
+    }
+    fts_core_data.touch_num = touch_num;
     for (int i = 0; i < FTS_MAX_TOUCH; i++)
     {
-        uint8_t *datain = &buff[1 + FTS_DATA_BULK * i];
+        const uint8_t *datain = &buff[1 + FTS_DATA_BULK * i];
         fts_core_data.data[i].flag = (datain[0] >> 6) & 0x03;
         fts_core_data.data[i].id = (datain[2] >> 4) & 0x0F;
         fts_core_data.data[i].x = ((datain[0] & 0x0F) << 8) | datain[1];
@@ -59,18 +89,33 @@ static int fts_read_reg_data(void)
     return 0;
 }
 
-void fts_get_data(uint8_t *touch_num, fts_data_t *out_data)
+static void fts_parse_data(void)
 {
-    if (touch_num == NULL || out_data == NULL)
+    // read data point base on touch num and decide to push to queue
+    for (int i = 0; i < FTS_MAX_TOUCH; i++)
     {
-        return;
+        const fts_data_t *data = &fts_core_data.data[i];
+        if (data->flag == FTS_NONE || data->id == INVALID_ID)
+        {
+            continue;
+        }
+        touch_raw_data_t rdata = {.pos = {.x = data->x, .y = data->y},
+                                  .flag = data->flag,
+                                  .id = data->id};
+        touch_data_collector(rdata);
     }
+}
+
+void fts_get_data_report()
+{
     int ret = fts_read_reg_data();
     if (ret)
     {
-        LOG_DEBUG("Read data failed");
-        return;
+        LOG_DEBUG("Read data from registers failed");
     }
-    *touch_num = fts_core_data.touch_num;
-    memcpy(out_data, fts_core_data.data, sizeof(fts_core_data.data));
+    else
+    {
+        fts_parse_data();
+    }
+    fts_irq_handled();
 }

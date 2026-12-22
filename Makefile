@@ -63,13 +63,16 @@ Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_i2c_ex.c \
 Core/Src/usart.c \
 Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_uart.c \
 Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_uart_ex.c \
-modules/log/src/log.c \
-modules/i2c/src/i2c_wrapper.c \
-modules/focaltech_touchscreen/src/ft6336.c \
-app/app.c \
 Core/Src/tim.c \
 Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_tim.c \
-Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_tim_ex.c
+Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_tim_ex.c \
+modules/log/src/log.c \
+modules/i2c/src/i2c_wrapper.c \
+modules/timer/src/sw_timer.c \
+modules/focaltech_touchscreen/src/ft6336.c \
+modules/touch_process/src/touch_core.c \
+modules/queue/src/simple_queue.c \
+app/app.c
 
 # ASM sources
 ASM_SOURCES =  \
@@ -139,7 +142,10 @@ C_INCLUDES =  \
 -Iapp \
 -Imodules/log/inc \
 -Imodules/focaltech_touchscreen/inc \
--Imodules/i2c/inc
+-Imodules/i2c/inc \
+-Imodules/timer/inc \
+-Imodules/queue/inc \
+-Imodules/touch_process/inc
 
 
 # compile gcc flags
